@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>皮克敏集齊機率計算器</title>
+  <style>
+    :root{--bg:#ffffff;--card:#ffffff;--text:#1f2430;--muted:#667085;--line:#e6e8ee;--accent:#ff6aa2;--accent2:#6aa7ff;--accent3:#6dce8c;}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Noto Sans TC,Helvetica,Arial; background:var(--bg); color:var(--text)}
+
+    .wrap{max-width:760px;margin:0 auto;padding:28px 16px 56px; position:relative}
+
+    /* subtle cute dots */
+    .wrap:before{content:"";position:absolute;inset:-20px;pointer-events:none;background:
+      radial-gradient(circle at 10% 20%, rgba(255,106,162,.14) 0 6px, transparent 7px),
+      radial-gradient(circle at 70% 15%, rgba(106,167,255,.14) 0 7px, transparent 8px),
+      radial-gradient(circle at 90% 35%, rgba(109,206,140,.14) 0 5px, transparent 6px),
+      radial-gradient(circle at 25% 80%, rgba(255,192,90,.16) 0 6px, transparent 7px),
+      radial-gradient(circle at 78% 78%, rgba(170,120,255,.14) 0 6px, transparent 7px);
+      filter:saturate(1.1);
+    }
+
+    h1{font-size:22px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+    .pikmin-icon{width:18px;height:18px;display:inline-block}
+
+    .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow:0 10px 30px rgba(16,24,40,.06)}
+
+    .row{display:grid;grid-template-columns:1fr 1fr; gap:10px}
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+    input{width:100%; padding:11px 12px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--text); outline:none}
+    input:focus{border-color:rgba(106,167,255,.7); box-shadow:0 0 0 4px rgba(106,167,255,.15)}
+
+    .btns{display:flex; gap:10px; margin-top:14px; flex-wrap:wrap}
+    button{appearance:none; border:1px solid var(--line); background:#fff; color:var(--text); padding:10px 12px; border-radius:12px; cursor:pointer}
+    button.primary{background:linear-gradient(135deg, rgba(255,106,162,.15), rgba(106,167,255,.14)); border-color:rgba(255,106,162,.35)}
+    button:hover{filter:brightness(1.02)}
+
+    .example{margin-top:10px; font-size:12px; color:var(--muted)}
+
+    .summary{margin-top:14px; padding:12px; border-radius:14px; border:1px solid var(--line); background:linear-gradient(180deg, rgba(255,106,162,.06), rgba(106,167,255,.05));}
+    .summary .title{font-weight:700; display:flex; align-items:center; gap:8px}
+    .kv{margin-top:10px; display:grid; gap:8px; font-variant-numeric:tabular-nums}
+    .kv .line{display:flex; justify-content:space-between; gap:14px}
+    .kv .label{color:var(--muted)}
+    .kv b{color:var(--text)}
+    .kv hr{border:0;border-top:1px solid rgba(230,232,238,.9); margin:6px 0}
+
+    .err{color:#b42318; font-size:12px; margin-top:10px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>
+      <svg class="pikmin-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 21c-3.5-2.3-5-5.2-5-8.3C7 9.4 9.2 7 12 7s5 2.4 5 5.7c0 3.1-1.5 6-5 8.3Z" fill="rgba(255,106,162,.35)"/>
+        <path d="M12 8c-1.6-2.9-.8-5.2 1.4-6.6 1.7-1.1 3.8-.8 5.1.6-2.1.2-3.5 1.3-4 3.4 1.7-.9 3.5-.7 4.9.6-2.8.1-4.7 1.1-6.1 2Z" fill="rgba(109,206,140,.85)"/>
+        <path d="M12 8c.7-1.8.5-3.8-.7-5.6" fill="none" stroke="rgba(31,36,48,.45)" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      皮克敏集齊機率計算器
+    </h1>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label for="n" title="這款造型有幾種皮克敏">這款造型有幾種皮克敏</label>
+          <input id="n" type="number" min="1" step="1" value="8" />
+        </div>
+        <div>
+          <label for="m" title="總共抽了幾隻這款造型的皮克敏">總共抽了幾隻這款造型的皮克敏</label>
+          <input id="m" type="number" min="0" step="1" value="20" />
+        </div>
+      </div>
+
+      <div class="btns">
+        <button class="primary" id="calc">計算</button>
+        <button id="example">填入範例</button>
+      </div>
+      <div class="example">例如 2026 巧克力皮克敏有 8 個種類，若拔出 20 隻 2026 巧克力皮克敏，就填「8」、「20」。</div>
+
+      <div class="summary" id="summaryBox" style="display:none">
+        <div class="title">結果</div>
+        <div class="kv" id="status"></div>
+      </div>
+      <div id="statusErr" class="err"></div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const $ = (id)=>document.getElementById(id);
+  const nEl = $('n');
+  const mEl = $('m');
+  const statusEl = $('status');
+  const statusErrEl = $('statusErr');
+  const summaryBox = $('summaryBox');
+
+  const DECIMALS = 3; // 固定顯示 3 位小數（百分比）
+
+  function setError(msg){
+    statusErrEl.textContent = msg || '';
+  }
+
+  function powBigInt(a, e){
+    a = BigInt(a);
+    e = Number(e);
+    if (e < 0) throw new Error('Exponent must be >= 0');
+    let r = 1n;
+    while (e > 0){
+      if (e & 1) r *= a;
+      e >>= 1;
+      if (e) a *= a;
+    }
+    return r;
+  }
+
+  function gcd(a,b){
+    a = a < 0n ? -a : a;
+    b = b < 0n ? -b : b;
+    while (b !== 0n){
+      const t = a % b;
+      a = b;
+      b = t;
+    }
+    return a;
+  }
+
+  function comb(n,k){
+    n = BigInt(n);
+    k = BigInt(k);
+    if (k < 0n || k > n) return 0n;
+    if (k > n-k) k = n-k;
+    let num = 1n;
+    let den = 1n;
+    for (let i=1n; i<=k; i++){
+      num *= (n - (k - i));
+      den *= i;
+      const g = gcd(num, den);
+      num /= g;
+      den /= g;
+    }
+    return num/den;
+  }
+
+  function fracToPercent(num, den, decimals){
+    num = BigInt(num);
+    den = BigInt(den);
+    decimals = Number(decimals);
+
+    if (den === 0n) return 'NaN%';
+
+    let sign = '';
+    if (num < 0n){ sign='-'; num = -num; }
+
+    const scale = 100n;
+    const tenPow = 10n ** BigInt(decimals);
+    const scaledTimes10 = num * scale * tenPow * 10n;
+    const q10 = (scaledTimes10 / den);
+    const lastDigit = q10 % 10n;
+    let q = q10 / 10n;
+    if (lastDigit >= 5n) q += 1n;
+
+    const intPart = q / tenPow;
+    const fracPart = (q % tenPow).toString().padStart(decimals, '0');
+    return sign + intPart.toString() + '.' + fracPart + '%';
+  }
+
+  function ontoCount(m, r){
+    m = Number(m);
+    r = Number(r);
+    let sum = 0n;
+    for (let j=0; j<=r; j++){
+      const c = comb(r, j);
+      const termBase = BigInt(r - j);
+      const termPow = powBigInt(termBase, m);
+      const term = c * termPow;
+      sum = (j % 2 === 0) ? (sum + term) : (sum - term);
+    }
+    return sum;
+  }
+
+  function probExactDistinct(n, m, r){
+    if (m === 0){
+      return {num: (r===0?1n:0n), den: 1n};
+    }
+    if (r < 1 || r > Math.min(n,m)) return {num:0n, den:1n};
+    const den = powBigInt(BigInt(n), m);
+    const waysChoose = comb(n, r);
+    const onto = ontoCount(m, r);
+    const num = waysChoose * onto;
+    const g = gcd(num, den);
+    return {num: num/g, den: den/g};
+  }
+
+  function render(n, m){
+    // list all missing counts: k = 0..n-1  (k missing => r = n-k distinct observed)
+    const lines = [];
+    for (let k=0; k<=n-1; k++){
+      const r = n - k;
+      const frac = probExactDistinct(n, m, r);
+      const p = fracToPercent(frac.num, frac.den, DECIMALS);
+
+      const label = (k === 0)
+        ? '皮皮全部收集機率'
+        : `缺 ${k} 種皮皮機率`;
+
+      lines.push(`<div class="line"><span class="label">${label}</span><b>${p}</b></div>`);
+      if (k === 0) lines.push('<hr/>'); // small visual separator after the main one
+    }
+
+    statusEl.innerHTML = lines.join('');
+    summaryBox.style.display = 'block';
+  }
+
+  function validate(){
+    const n = Number(nEl.value);
+    const m = Number(mEl.value);
+
+    if (!Number.isFinite(n) || !Number.isFinite(m) || n < 1 || m < 0 || !Number.isInteger(n) || !Number.isInteger(m)){
+      setError('請輸入整數：種類數 ≥ 1，抽到的隻數 ≥ 0。');
+      summaryBox.style.display = 'none';
+      return null;
+    }
+    setError('');
+    return {n, m};
+  }
+
+  $('calc').addEventListener('click', ()=>{
+    const v = validate();
+    if (!v) return;
+    try{ render(v.n, v.m); }
+    catch(e){
+      console.error(e);
+      setError('計算失敗，請稍後再試。');
+      summaryBox.style.display = 'none';
+    }
+  });
+
+  $('example').addEventListener('click', ()=>{
+    nEl.value = 8;
+    mEl.value = 20;
+    $('calc').click();
+  });
+
+  $('calc').click();
+})();
+</script>
+</body>
+</html>
